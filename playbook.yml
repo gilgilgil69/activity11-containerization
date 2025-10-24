@@ -1,0 +1,47 @@
+- name: Prepare CentOS Node for Docker
+  hosts: centos_node
+  become: true
+  tasks:
+    - name: Install required packages
+      yum:
+        name:
+          - yum-utils
+          - device-mapper-persistent-data
+          - lvm2
+        state: present
+
+    - name: Add Docker repository
+      command: yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+      args:
+        creates: /etc/yum.repos.d/docker-ce.repo
+
+    - name: Install Docker
+      yum:
+        name: docker-ce
+        state: present
+
+    - name: Start and enable Docker
+      service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add user to Docker group
+      user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: yes
+
+    - name: Create Docker build directory
+      file:
+        path: /home/{{ ansible_user }}/docker_build
+        state: directory
+        mode: '0755'
+
+    - name: Copy Dockerfile to remote node
+      copy:
+        src: ./Dockerfile
+        dest: /home/{{ ansible_user }}/docker_build/Dockerfile
+        mode: '0644'
+
+
